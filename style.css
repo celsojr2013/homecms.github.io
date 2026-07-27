@@ -38,6 +38,16 @@
     --shadow-premium: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
     --shadow-glow: 0 0 20px rgba(var(--color-primary-rgb), 0.15);
 
+    /* Spotlight Custom Theme Variables (Overridable by Enabler or Theme CSS) */
+    --spotlight-title-color: var(--color-text-main);
+    --spotlight-text-color: var(--color-text-muted);
+    --spotlight-tag-bg: var(--color-primary);
+    --spotlight-tag-color: #ffffff;
+    --spotlight-cta-bg: linear-gradient(135deg, var(--color-primary) 0%, var(--color-secondary) 100%);
+    --spotlight-cta-color: #ffffff;
+    --spotlight-cta-hover-bg: linear-gradient(135deg, var(--color-secondary) 0%, var(--color-primary) 100%);
+    --spotlight-overlay-gradient: linear-gradient(180deg, rgba(7, 9, 19, 0) 10%, rgba(7, 9, 19, 0.95) 90%);
+
     /* Layout */
     --sidebar-width: 420px;
     --transition-smooth: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
@@ -399,14 +409,15 @@ body {
     transition: var(--transition-smooth);
 }
 
-.spotlight-banner::before {
+.spotlight-banner::before,
+.spotlight-slide::before {
     content: '';
     position: absolute;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
-    background: linear-gradient(180deg, rgba(7, 9, 19, 0) 10%, rgba(7, 9, 19, 0.95) 90%);
+    background: var(--spotlight-overlay-gradient);
     z-index: 1;
 }
 
@@ -427,8 +438,8 @@ body {
 }
 
 .banner-info .tag {
-    background: var(--color-primary);
-    color: white;
+    background: var(--spotlight-tag-bg);
+    color: var(--spotlight-tag-color);
     font-weight: 700;
     text-transform: uppercase;
     font-size: 0.65rem;
@@ -438,6 +449,7 @@ body {
 }
 
 .banner-info h3 {
+    color: var(--spotlight-title-color);
     font-size: 1.85rem;
     font-weight: 800;
     margin-top: 0.5rem;
@@ -447,8 +459,22 @@ body {
 }
 
 .banner-info p {
-    color: var(--color-text-muted);
+    color: var(--spotlight-text-color);
     font-size: 0.9rem;
+}
+
+.spotlight-cta-btn {
+    background: var(--spotlight-cta-bg) !important;
+    color: var(--spotlight-cta-color) !important;
+    border: none;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    transition: var(--transition-smooth);
+}
+
+.spotlight-cta-btn:hover {
+    background: var(--spotlight-cta-hover-bg) !important;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
 }
 
 .banner-metadata {
@@ -1966,4 +1992,156 @@ body {
 
 .breadcrumb-item:hover {
     color: var(--color-primary);
+}
+
+/* ==========================================================================
+   LOGIN OVERLAY
+   ========================================================================== */
+.login-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg-color);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 400px;
+    padding: 2.5rem;
+    border-radius: var(--radius-lg);
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(10px);
+}
+
+/* ==========================================================================
+   SEARCH WIDGET & HORIZONTAL SCROLL CAROUSEL
+   ========================================================================== */
+.search-horizontal-scroll-container {
+    position: relative;
+    width: 100%;
+    margin-top: 1rem;
+}
+
+.search-cards-track {
+    display: flex;
+    gap: 1.25rem;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    padding: 0.5rem 0.25rem 1rem 0.25rem;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.search-cards-track::-webkit-scrollbar {
+    height: 6px;
+}
+
+.search-cards-track::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 3px;
+}
+
+.search-card-item {
+    flex: 0 0 210px;
+    background: var(--color-card-bg);
+    border: 1px solid var(--color-card-border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: var(--transition-smooth);
+    position: relative;
+}
+
+.search-card-item:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4), 0 0 15px rgba(var(--color-primary-rgb), 0.2);
+    border-color: var(--color-card-border-hover);
+}
+
+.search-card-thumb {
+    height: 120px;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.search-card-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+}
+
+.search-card-item:hover .search-card-thumb img {
+    transform: scale(1.08);
+}
+
+.search-card-info {
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.search-card-info h4 {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--color-text-bright);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.search-card-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    color: var(--color-text-muted);
+}
+
+.scroll-arrow-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(13, 18, 36, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: white;
+    font-size: 1.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 10;
+    backdrop-filter: blur(8px);
+    transition: var(--transition-smooth);
+}
+
+.scroll-arrow-btn.left {
+    left: -12px;
+}
+
+.scroll-arrow-btn.right {
+    right: -12px;
+}
+
+.scroll-arrow-btn:hover {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    box-shadow: 0 0 15px rgba(var(--color-primary-rgb), 0.4);
 }

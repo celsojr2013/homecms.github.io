@@ -11,9 +11,16 @@ if (token && token.includes(' ')) {
 const rootFolder = urlParams.get('rootFolder');
 const homeAssetID = urlParams.get('homeAssetID');
 const serverAddress = urlParams.get('serverAddress') || 'http://localhost:8080';
+const coreAddress = urlParams.get('coreAddress') || 'https://jamworks20-core.vati.rocks';
 const hideHeaderParam = urlParams.get('hideHeader') === 'true' || (token && (rootFolder || homeAssetID) && urlParams.get('hideHeader') !== 'false');
 
 let isSimulatedMode = !(token && (rootFolder || homeAssetID));
+let currentFolderFilter = 'all';
+
+function isHiddenFile(name) {
+    if (!name || typeof name !== 'string') return false;
+    return name.trim().startsWith('.');
+}
 let activeEnabler = null; // Stores active Jamworks aspect Enabler layout/theme config
 let userAllowedActions = ['create-jobs', 'execute-automations', 'configure-layout']; // Permissions
 let currentSpotlightIndex = 0;
@@ -252,11 +259,12 @@ let miniblogAssets = [
 const layoutPresets = {
     "Cliente Premium": [
         { id: "spotlight", type: "spotlight", active: true, order: 0, title: "Destaque da Marca", columns: 12 },
-        { id: "miniblog", type: "miniblog", active: true, order: 1, title: "Miniblog & Novidades", columns: 12 },
-        { id: "dam", type: "dam", active: true, order: 2, title: "Biblioteca de Ativos (DAM)", columns: 12 },
-        { id: "jobs", type: "jobs", active: true, order: 3, title: "Jobs em Andamento", columns: 12 },
-        { id: "automations", type: "automations", active: true, order: 4, title: "Automações Criativas", columns: 12 },
-        { id: "folders", type: "folders", active: true, order: 5, title: "Listagem de Pastas", columns: 12 }
+        { id: "search", type: "search", active: true, order: 1, title: "Busca de Ativos (Sora)", text: "Sora", columns: 12 },
+        { id: "miniblog", type: "miniblog", active: true, order: 2, title: "Miniblog & Novidades", columns: 12 },
+        { id: "dam", type: "dam", active: true, order: 3, title: "Biblioteca de Ativos (DAM)", columns: 12 },
+        { id: "jobs", type: "jobs", active: true, order: 4, title: "Jobs em Andamento", columns: 12 },
+        { id: "automations", type: "automations", active: true, order: 5, title: "Automações Criativas", columns: 12 },
+        { id: "folders", type: "folders", active: true, order: 6, title: "Listagem de Pastas", columns: 12 }
     ],
     "Agência de Performance": [
         { id: "miniblog", type: "miniblog", active: true, order: 0, title: "Novidades do Miniblog", columns: 12 },
@@ -333,10 +341,80 @@ let foldersModuleData = [
 ];
 let folderHistory = [];
 
+let currentSearchFilterMap = {};
+
+let searchModuleData = [
+    {
+        id: "sora-search",
+        title: "Pesquisa: Lançamento Sora Chan",
+        term: "Sora",
+        entries: [
+            {
+                node_id: 2452827,
+                name: "Novo no Brasil.png",
+                type: "file",
+                mime: "image/png",
+                extension: "png",
+                filesize: 2142681,
+                created_at: "2026-06-25 19:45:12+0000",
+                renditions: ["https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=500&fit=crop&q=80"]
+            },
+            {
+                node_id: 2452828,
+                name: "Video_Lancamento_Sora_Chan.mp4",
+                type: "file",
+                mime: "video/mp4",
+                extension: "mp4",
+                filesize: 45000000,
+                created_at: "2026-06-24 14:20:00+0000",
+                renditions: ["https://images.unsplash.com/photo-1518199266791-5375a83190b7?w=500&fit=crop&q=80"]
+            },
+            {
+                node_id: 2452831,
+                name: "KeyVisual_Campanha_Sora_Motors.jpg",
+                type: "file",
+                mime: "image/jpeg",
+                extension: "jpg",
+                filesize: 3500000,
+                created_at: "2026-06-18 16:45:00+0000",
+                renditions: ["https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=500&fit=crop&q=80"]
+            }
+        ]
+    },
+    {
+        id: "docs-search",
+        title: "Pesquisa: Documentos & Manuais",
+        term: "Manual",
+        entries: [
+            {
+                node_id: 2452829,
+                name: "Catalog_Outono_Sora_2026.pdf",
+                type: "file",
+                mime: "application/pdf",
+                extension: "pdf",
+                filesize: 12400000,
+                created_at: "2026-06-22 10:15:30+0000",
+                renditions: []
+            },
+            {
+                node_id: 2452830,
+                name: "Spot_Radio_Sora_Motors.wav",
+                type: "file",
+                mime: "audio/wav",
+                extension: "wav",
+                filesize: 8900000,
+                created_at: "2026-06-20 11:00:00+0000",
+                renditions: []
+            }
+        ]
+    }
+];
+
 // Content Map to hold dynamic data per widget
 let contentMap = {
     "header": typeof headerAssets !== 'undefined' ? headerAssets : [],
     "spotlight": typeof spotlightAssets !== 'undefined' ? spotlightAssets : [],
+    "search": typeof searchModuleData !== 'undefined' ? searchModuleData : [],
     "miniblog": typeof miniblogAssets !== 'undefined' ? miniblogAssets : [],
     "dam": typeof damAssets !== 'undefined' ? damAssets : [],
     "automations": typeof automationAssets !== 'undefined' ? automationAssets : [],
@@ -382,6 +460,9 @@ function renderDashboard() {
                 break;
             case "folders":
                 moduleHTML = renderFoldersModule(moduleConfig, moduleData);
+                break;
+            case "search":
+                moduleHTML = renderSearchModule(moduleConfig, moduleData);
                 break;
         }
 
@@ -511,17 +592,23 @@ function renderSpotlightModule(config, data) {
 
         data.forEach((item, i) => {
             const isActive = i === 0;
+            const tagText = item.tag || item.tag_text || item.category || item.label || `Destaque ${i + 1}`;
+            const titleText = item.title || item.name || item.titulo || 'Ativo da Marca';
+            const descText = item.description || item.desc || item.descricao || item.text || item.subtitulo || item.subtitle || '';
+            const ctaText = item.CTA || item.cta || item.cta_text || item.btn_text || 'Acessar Ativo';
+            const linkUrl = item.link || item.url || '#';
+
             slidesHTML += `
                 <div class="spotlight-slide ${isActive ? 'slide-active' : ''}" style="background-image: url('${item.image || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&fit=crop&q=80'}')">
                     <div class="banner-content">
                         <div class="banner-info">
-                            <span class="tag">Destaque ${i + 1}</span>
-                            <h3>${item.title || 'Ativo da Marca'}</h3>
-                            <p>${item.description || item.text || 'Acesse rapidamente os criativos, peças e campanhas da marca em destaque.'}</p>
+                            <span class="tag">${tagText}</span>
+                            <h3>${titleText}</h3>
+                            ${descText ? `<p>${descText}</p>` : ''}
                         </div>
                         <div class="banner-actions">
-                            <a class="btn btn-primary" href="${item.link}" target="_blank">
-                                <span>${item.CTA || 'Acessar Ativo'}</span>
+                            <a class="btn btn-primary spotlight-cta-btn" href="${linkUrl}" target="_blank">
+                                <span>${ctaText}</span>
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-left: 5px;">
                                     <line x1="5" y1="12" x2="19" y2="12"/>
                                     <polyline points="12 5 19 12 12 19"/>
@@ -548,12 +635,12 @@ function renderSpotlightModule(config, data) {
             <div class="spotlight-carousel-wrap" data-widget-id="${config.id}" data-current-index="0" data-total="${data.length}">
                 ${slidesHTML}
                 
-                <button class="carousel-nav-btn prev" onclick="changeSpotlightSlide('${config.id}', -1)">
+                <button class="carousel-nav-btn prev" onclick="changeSpotlightSlide('${config.id}', -1, true)">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                         <polyline points="15 18 9 12 15 6"/>
                     </svg>
                 </button>
-                <button class="carousel-nav-btn next" onclick="changeSpotlightSlide('${config.id}', 1)">
+                <button class="carousel-nav-btn next" onclick="changeSpotlightSlide('${config.id}', 1, true)">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                         <polyline points="9 18 15 12 9 6"/>
                     </svg>
@@ -591,7 +678,7 @@ function renderSpotlightModule(config, data) {
     `;
 }
 
-function changeSpotlightSlide(widgetId, direction) {
+function changeSpotlightSlide(widgetId, direction, isManual = false) {
     const wrap = document.querySelector(`.spotlight-carousel-wrap[data-widget-id="${widgetId}"]`);
     if (!wrap) return;
     const total = parseInt(wrap.getAttribute('data-total') || 0);
@@ -602,6 +689,7 @@ function changeSpotlightSlide(widgetId, direction) {
     wrap.setAttribute('data-current-index', currentIndex);
 
     updateSpotlightUI(wrap, currentIndex);
+    if (isManual) startSpotlightAutoSlide();
 }
 
 function setSpotlightSlide(widgetId, index) {
@@ -609,6 +697,7 @@ function setSpotlightSlide(widgetId, index) {
     if (!wrap) return;
     wrap.setAttribute('data-current-index', index);
     updateSpotlightUI(wrap, index);
+    startSpotlightAutoSlide();
 }
 
 function updateSpotlightUI(wrap, currentIndex) {
@@ -626,12 +715,14 @@ function updateSpotlightUI(wrap, currentIndex) {
 }
 
 function startSpotlightAutoSlide() {
-    if (typeof spotlightTimer !== 'undefined') clearInterval(spotlightTimer);
-    if (typeof spotlightInterval !== 'undefined') clearInterval(spotlightInterval);
+    if (window.spotlightInterval) {
+        clearInterval(window.spotlightInterval);
+        window.spotlightInterval = null;
+    }
     window.spotlightInterval = setInterval(() => {
         document.querySelectorAll('.spotlight-carousel-wrap').forEach(wrap => {
             const id = wrap.getAttribute('data-widget-id');
-            changeSpotlightSlide(id, 1);
+            changeSpotlightSlide(id, 1, false);
         });
     }, 6000);
 }
@@ -757,8 +848,25 @@ function renderFoldersModule(config, data) {
     let foldersHTML = "";
     data.forEach((folder, idx) => {
         let entriesHTML = "";
-        if (folder.entries && folder.entries.length > 0) {
-            folder.entries.forEach(entry => {
+        let rawEntries = (folder.entries || []).filter(entry => !isHiddenFile(entry.name));
+
+        if (currentFolderFilter !== 'all') {
+            rawEntries = rawEntries.filter(entry => {
+                const type = (entry.type || '').toLowerCase();
+                const mime = (entry.mime || '').toLowerCase();
+                const ext = (entry.name || '').split('.').pop().toLowerCase();
+
+                if (currentFolderFilter === 'folder') return type === 'folder';
+                if (currentFolderFilter === 'image') return type === 'image' || mime.startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext);
+                if (currentFolderFilter === 'video') return type === 'video' || mime.startsWith('video/') || ['mp4', 'mov', 'avi', 'mkv', 'webm'].includes(ext);
+                if (currentFolderFilter === 'audio') return type === 'audio' || mime.startsWith('audio/') || ['mp3', 'wav', 'ogg', 'aac'].includes(ext);
+                if (currentFolderFilter === 'pdf') return type === 'pdf' || mime.includes('pdf') || ext === 'pdf';
+                return true;
+            });
+        }
+
+        if (rawEntries.length > 0) {
+            rawEntries.forEach(entry => {
                 const isFolder = entry.type === 'folder';
                 const fileIcon = isFolder
                     ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`
@@ -766,18 +874,21 @@ function renderFoldersModule(config, data) {
 
                 const thumbUrl = entry.renditionUrl || entry.thumbnail || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=150&fit=crop&q=80';
 
-                const clickAction = isFolder
-                    ? `window.open('${entry.link}', '_blank')`
-                    : `openMediaPreview('${entry.node_id}')`;
+                const targetLink = isFolder
+                    ? (entry.link && entry.link !== '#' ? entry.link : `https://jamworks20.vati.rocks/content/1/navigation/${entry.node_id}`)
+                    : (entry.link && entry.link !== '#' ? entry.link : `https://jamworks20.vati.rocks/content/1/actions/entry/info/${entry.node_id}`);
+                const clickAction = `window.open('${targetLink}', '_blank')`;
+
+                const sizeText = isFolder ? '' : (entry.filesize ? formatBytes(entry.filesize) : (entry.mime && !entry.mime.includes('folder') ? entry.mime : ''));
 
                 entriesHTML += `
-                    <div class="folder-entry-item" onclick="${clickAction}">
+                    <div class="folder-entry-item" onclick="${clickAction}" style="cursor: pointer;">
                         <div class="entry-icon-thumb">
                             ${isFolder ? fileIcon : `<img src="${thumbUrl}" alt="${entry.name}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"><div class="fallback-icon" style="display:none;">${fileIcon}</div>`}
                         </div>
                         <div class="entry-meta">
                             <span class="entry-name" title="${entry.name}">${entry.name}</span>
-                            <span class="entry-size">${entry.filesize ? formatBytes(entry.filesize) : (entry.mime || 'Arquivo')}</span>
+                            ${sizeText ? `<span class="entry-size">${sizeText}</span>` : ''}
                         </div>
                     </div>
                 `;
@@ -785,7 +896,7 @@ function renderFoldersModule(config, data) {
         } else {
             entriesHTML = `
                 <div class="empty-folder-indicator" style="grid-column: 1 / -1; padding: 1.5rem; text-align: center; color: var(--color-text-muted); font-size: 0.9rem;">
-                    Esta pasta está vazia.
+                    Nenhum item nesta pasta para o filtro selecionado.
                 </div>
             `;
         }
@@ -817,6 +928,16 @@ function renderFoldersModule(config, data) {
                     <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
                 </svg>
                 <h2>${config.title}</h2>
+            </div>
+            <div class="dam-filter-bar">
+                <div class="filter-tabs">
+                    <button class="filter-tab ${currentFolderFilter === 'all' ? 'active' : ''}" data-filter="all">Todos</button>
+                    <button class="filter-tab ${currentFolderFilter === 'image' ? 'active' : ''}" data-filter="image">Imagens</button>
+                    <button class="filter-tab ${currentFolderFilter === 'video' ? 'active' : ''}" data-filter="video">Vídeos</button>
+                    <button class="filter-tab ${currentFolderFilter === 'audio' ? 'active' : ''}" data-filter="audio">Áudios</button>
+                    <button class="filter-tab ${currentFolderFilter === 'pdf' ? 'active' : ''}" data-filter="pdf">PDFs</button>
+                    <button class="filter-tab ${currentFolderFilter === 'folder' ? 'active' : ''}" data-filter="folder">Pastas</button>
+                </div>
             </div>
         </div>
         <div class="folders-module-body">
@@ -920,7 +1041,7 @@ async function openFolderViewer(folderId, folderTitle, isBackAction = false) {
 
         let gridHTML = `<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 1rem; width: 100%;">`;
 
-        for (const entry of entries) {
+        for (const entry of (entries || []).filter(e => !isHiddenFile(e.name))) {
             const isFolder = entry.type === 'folder';
             const fileIcon = isFolder
                 ? `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`
@@ -933,16 +1054,18 @@ async function openFolderViewer(folderId, folderTitle, isBackAction = false) {
 
             const clickAction = isFolder
                 ? `openFolderViewer('${entry.node_id}', '${entry.name.replace(/'/g, "\\'")}')`
-                : `openMediaPreview('${entry.node_id}')`;
+                : `window.open('https://jamworks20.vati.rocks/content/1/actions/entry/info/${entry.node_id}', '_blank')`;
+
+            const sizeText = isFolder ? '' : (entry.filesize ? formatBytes(entry.filesize) : (entry.mime && !entry.mime.includes('folder') ? entry.mime : ''));
 
             gridHTML += `
-                <div class="folder-entry-item" onclick="${clickAction}">
+                <div class="folder-entry-item" onclick="${clickAction}" style="cursor: pointer;">
                     <div class="entry-icon-thumb">
                         ${isFolder ? fileIcon : `<img src="${thumbUrl}" alt="${entry.name}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"><div class="fallback-icon" style="display:none;">${fileIcon}</div>`}
                     </div>
                     <div class="entry-meta">
                         <span class="entry-name" title="${entry.name}">${entry.name}</span>
-                        <span class="entry-size">${entry.filesize ? formatBytes(entry.filesize) : (entry.mime || 'Arquivo')}</span>
+                        ${sizeText ? `<span class="entry-size">${sizeText}</span>` : ''}
                     </div>
                 </div>
             `;
@@ -958,18 +1081,173 @@ async function openFolderViewer(folderId, folderTitle, isBackAction = false) {
     }
 }
 
+// 2c. Custom Search Module Section (Multi-row Search Lines)
+function renderSearchModule(config, data) {
+    if (!data || data.length === 0) {
+        return `
+            <div class="section-header">
+                <div class="section-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                    <h2>${config.title}</h2>
+                </div>
+            </div>
+            <div class="no-data-card" style="padding: 2.5rem; text-align: center; background: rgba(255,255,255,0.02); border-radius: var(--radius-md); border: 1px solid rgba(255,255,255,0.05)">
+                <p style="color: var(--color-text-muted)">Nenhuma pesquisa configurada na planilha de conteúdo no momento.</p>
+            </div>
+        `;
+    }
 
+    // Standardize data structure: ensure data is an array of search query blocks
+    let searchBlocks = [];
+    if (data[0] && (data[0].entries !== undefined || data[0].term !== undefined)) {
+        searchBlocks = data;
+    } else {
+        // Fallback: single flat list converted into 1 search block
+        searchBlocks = [{
+            id: config.id || 'search-block-0',
+            title: config.title || 'Busca de Conteúdo',
+            term: config.searchTerm || config.text || '',
+            entries: data
+        }];
+    }
 
-// 3. DAM Quick Access
+    let searchBlocksHTML = "";
+
+    searchBlocks.forEach((block, bIdx) => {
+        const blockId = `${config.id || 'search'}-${block.id || bIdx}`;
+        const activeFilter = currentSearchFilterMap[blockId] || 'all';
+
+        // 1. Filter out hidden files
+        let filtered = (block.entries || []).filter(entry => !isHiddenFile(entry.name || entry.title));
+
+        // 2. Sort by created_at descending (newest to oldest)
+        filtered.sort((a, b) => {
+            const dateA = a.created_at ? new Date(a.created_at).getTime() : 0;
+            const dateB = b.created_at ? new Date(b.created_at).getTime() : 0;
+            return dateB - dateA;
+        });
+
+        // 3. Apply type filter
+        if (activeFilter !== 'all') {
+            filtered = filtered.filter(entry => {
+                const type = (entry.type || '').toLowerCase();
+                const mime = (entry.mime || '').toLowerCase();
+                const ext = (entry.extension || entry.name || '').split('.').pop().toLowerCase();
+
+                if (activeFilter === 'folder') return type === 'folder';
+                if (activeFilter === 'image') return type === 'image' || mime.startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext);
+                if (activeFilter === 'video') return type === 'video' || mime.startsWith('video/') || ['mp4', 'mov', 'avi', 'mkv', 'webm'].includes(ext);
+                if (activeFilter === 'audio') return type === 'audio' || mime.startsWith('audio/') || ['mp3', 'wav', 'ogg', 'aac'].includes(ext);
+                if (activeFilter === 'pdf') return type === 'pdf' || mime.includes('pdf') || ext === 'pdf';
+                return true;
+            });
+        }
+
+        let cardsHTML = "";
+        if (filtered.length === 0) {
+            cardsHTML = `
+                <div class="empty-search-indicator" style="padding: 2.5rem; text-align: center; color: var(--color-text-muted); width: 100%;">
+                    Nenhum resultado encontrado para a busca "${block.term || ''}".
+                </div>
+            `;
+        } else {
+            filtered.forEach((entry) => {
+                const isFolder = entry.type === 'folder';
+                const fileIcon = isFolder
+                    ? `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`
+                    : `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`;
+
+                const thumbUrl = (entry.renditions && entry.renditions.length > 0)
+                    ? entry.renditions[0]
+                    : (entry.thumbnail || entry.renditionUrl || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=300&fit=crop&q=80');
+
+                const targetLink = isFolder
+                    ? (entry.link && entry.link !== '#' ? entry.link : `https://jamworks20.vati.rocks/content/1/navigation/${entry.node_id}`)
+                    : (entry.link && entry.link !== '#' ? entry.link : `https://jamworks20.vati.rocks/content/1/actions/entry/info/${entry.node_id}`);
+
+                const sizeText = isFolder ? '' : (entry.filesize ? formatBytes(entry.filesize) : (entry.mime && !entry.mime.includes('folder') ? entry.mime : ''));
+                const dateText = entry.created_at ? formatDate(entry.created_at) : '';
+
+                cardsHTML += `
+                    <div class="search-card-item" onclick="window.open('${targetLink}', '_blank')" style="cursor: pointer;">
+                        <div class="search-card-thumb">
+                            <span class="media-tag-type">${(entry.extension || entry.type || 'MIDIA').toUpperCase()}</span>
+                            ${isFolder ? fileIcon : `<img src="${thumbUrl}" alt="${entry.name}" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="fallback-icon" style="display:none; align-items:center; justify-content:center; height:100%; width:100%;">${fileIcon}</div>`}
+                        </div>
+                        <div class="search-card-info">
+                            <h4 title="${entry.name}">${entry.name}</h4>
+                            <div class="search-card-meta">
+                                ${sizeText ? `<span>${sizeText}</span>` : ''}
+                                ${dateText ? `<span>${dateText}</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        searchBlocksHTML += `
+            <div class="search-block-wrapper" style="margin-bottom: 2rem; padding: 1.5rem; border-radius: var(--radius-lg); background: rgba(255,255,255,0.015); border: 1px solid rgba(255,255,255,0.04);">
+                <div class="search-block-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.8rem;">
+                    <div class="search-title-left" style="display: flex; align-items: center; gap: 0.75rem;">
+                        <span style="color: var(--color-primary); display: flex; align-items: center;">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="11" cy="11" r="8"/>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                            </svg>
+                        </span>
+                        <h3 style="margin: 0; font-size: 1.15rem; font-weight: 600; color: var(--color-text-bright);">${block.title} ${block.term ? `<span style="font-size:0.85rem; font-weight:400; color:var(--color-text-muted);">("${block.term}")</span>` : ''}</h3>
+                    </div>
+                    <div class="dam-filter-bar">
+                        <div class="filter-tabs">
+                            <button class="search-filter-tab ${activeFilter === 'all' ? 'active' : ''}" data-widget="${blockId}" data-filter="all">Todos</button>
+                            <button class="search-filter-tab ${activeFilter === 'image' ? 'active' : ''}" data-widget="${blockId}" data-filter="image">Imagens</button>
+                            <button class="search-filter-tab ${activeFilter === 'video' ? 'active' : ''}" data-widget="${blockId}" data-filter="video">Vídeos</button>
+                            <button class="search-filter-tab ${activeFilter === 'audio' ? 'active' : ''}" data-widget="${blockId}" data-filter="audio">Áudios</button>
+                            <button class="search-filter-tab ${activeFilter === 'pdf' ? 'active' : ''}" data-filter="pdf">PDFs</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="search-horizontal-scroll-container">
+                    <button class="scroll-arrow-btn left" onclick="scrollSearchContainer('${blockId}', -350)">&lsaquo;</button>
+                    <div class="search-cards-track" id="search-track-${blockId}">
+                        ${cardsHTML}
+                    </div>
+                    <button class="scroll-arrow-btn right" onclick="scrollSearchContainer('${blockId}', 350)">&rsaquo;</button>
+                </div>
+            </div>
+        `;
+    });
+
+    return `
+        <div class="section-header">
+            <div class="section-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <h2>${config.title}</h2>
+            </div>
+        </div>
+        <div class="search-module-body">
+            ${searchBlocksHTML}
+        </div>
+    `;
+}
+
+function scrollSearchContainer(widgetId, offset) {
+    const track = document.getElementById(`search-track-${widgetId}`);
+    if (track) {
+        track.scrollBy({ left: offset, behavior: 'smooth' });
+    }
+}
 function renderDAMModule(config, data) {
     let damCardsHTML = "";
-    if (!data) data = [];
-
-    // Filter items based on dynamic media-type filter
-    const filteredAssets = data.filter(asset => {
-        if (currentFilter === "all") return true;
-        return asset.type === currentFilter;
-    });
+    const filteredAssets = (data || []).filter(asset => !isHiddenFile(asset.name));
 
     filteredAssets.forEach(asset => {
         let previewThumbnail = "";
@@ -1015,24 +1293,33 @@ function renderDAMModule(config, data) {
                     <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--color-danger)" stroke-width="2">
                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M16 13H8m8 4H8"/>
                     </svg>
-                    <span style="font-size:0.75rem; font-weight:700">Visualizar PDF (${asset.pages} pág)</span>
+                    <span style="font-size:0.75rem; font-weight:700">Visualizar PDF (${asset.pages || 1} pág)</span>
                 </div>
             `;
         }
 
-        const clickAction = (asset.link && asset.link !== '#') ? `window.open('${asset.link}', '_blank')` : `window.open('https://jamworks20.vati.rocks/content/1/actions/entry/info/${asset.id}', '_blank')`;
+        const infoTarget = (asset.link && asset.link !== '#') ? asset.link : `https://jamworks20.vati.rocks/content/1/actions/entry/info/${asset.id}`;
+        const clickAction = `window.open('${infoTarget}', '_blank')`;
+
+        let sizeHTML = "";
+        if (asset.type !== "folder" && asset.size && asset.size !== "NaN" && !String(asset.size).includes("NaN")) {
+            sizeHTML = `<span>Tamanho: ${asset.size}</span>`;
+        }
+
+        let statusHTML = "";
+        if (asset.status && asset.status !== "Disponível" && asset.status !== "Disponivel") {
+            statusHTML = `<span style="color:var(--color-success)">${asset.status}</span>`;
+        }
+
         damCardsHTML += `
             <div class="dam-card" id="dam-card-${asset.id}" onclick="${clickAction}" style="cursor: pointer;">
                 <div class="dam-thumbnail-container">
-                    <span class="media-tag-type">${asset.type.toUpperCase()}</span>
+                    <span class="media-tag-type">${(asset.type || 'MIDIA').toUpperCase()}</span>
                     ${previewThumbnail}
                 </div>
                 <div class="dam-info-block">
                     <h4>${asset.name}</h4>
-                    <div class="dam-meta-row">
-                        <span>Tamanho: ${asset.size}</span>
-                        <span style="color:var(--color-success)">${asset.status}</span>
-                    </div>
+                    ${(sizeHTML || statusHTML) ? `<div class="dam-meta-row">${sizeHTML}${statusHTML}</div>` : ''}
                 </div>
             </div>
         `;
@@ -1045,16 +1332,6 @@ function renderDAMModule(config, data) {
                     <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
                 </svg>
                 <h2>${config.title}</h2>
-            </div>
-            
-            <div class="dam-filter-bar">
-                <div class="filter-tabs">
-                    <button class="filter-tab ${currentFilter === 'all' ? 'active' : ''}" data-filter="all">Todos</button>
-                    <button class="filter-tab ${currentFilter === 'image' ? 'active' : ''}" data-filter="image">Imagens</button>
-                    <button class="filter-tab ${currentFilter === 'video' ? 'active' : ''}" data-filter="video">Vídeos</button>
-                    <button class="filter-tab ${currentFilter === 'audio' ? 'active' : ''}" data-filter="audio">Áudios</button>
-                    <button class="filter-tab ${currentFilter === 'pdf' ? 'active' : ''}" data-filter="pdf">PDFs</button>
-                </div>
             </div>
         </div>
         
@@ -1157,12 +1434,24 @@ function renderAutomationsModule(config, data) {
 
 // Handle dynamic event triggers inside modular components
 function attachDynamicEventListeners() {
-    // Media filter tabs
+    // Folders filter tabs
     document.querySelectorAll(".filter-tab").forEach(tab => {
         tab.addEventListener("click", (e) => {
-            currentFilter = e.target.getAttribute("data-filter");
+            currentFolderFilter = e.target.getAttribute("data-filter");
+            currentFilter = currentFolderFilter;
             renderDashboard();
-            showToast(`Filtrando ativos por: ${currentFilter.toUpperCase()}`, "info");
+            showToast(`Filtrando pastas por: ${currentFolderFilter.toUpperCase()}`, "info");
+        });
+    });
+
+    // Search filter tabs
+    document.querySelectorAll(".search-filter-tab").forEach(tab => {
+        tab.addEventListener("click", (e) => {
+            const wid = e.target.getAttribute("data-widget");
+            const filterVal = e.target.getAttribute("data-filter");
+            currentSearchFilterMap[wid] = filterVal;
+            renderDashboard();
+            showToast(`Filtrando busca por: ${filterVal.toUpperCase()}`, "info");
         });
     });
 
@@ -1482,202 +1771,8 @@ async function submitNewJob() {
    ========================================================================== */
 
 async function openMediaPreview(assetId) {
-    let asset = damAssets.find(a => String(a.id) === String(assetId));
-    if (!asset) {
-        if (isSimulatedMode) {
-            // Find in mock folders entries
-            for (const folder of foldersModuleData) {
-                const found = folder.entries.find(e => String(e.node_id) === String(assetId));
-                if (found) {
-                    const foundMime = found.mime || '';
-                    let assetType = 'image';
-                    if (foundMime.startsWith('video/')) assetType = 'video';
-                    else if (foundMime.startsWith('audio/')) assetType = 'audio';
-                    else if (foundMime.includes('pdf')) assetType = 'pdf';
-
-                    asset = {
-                        id: found.node_id,
-                        name: found.name,
-                        type: assetType,
-                        thumbnail: found.thumbnail || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=500&fit=crop&q=80',
-                        size: found.filesize ? formatBytes(found.filesize) : 'Desconhecido',
-                        resolution: foundMime || 'Ativo DAM',
-                        aspectRatio: 'Disponível',
-                        creator: 'Simulador',
-                        status: 'Aprovado',
-                        tags: ['DAM', 'Simulado'],
-                        link: '#'
-                    };
-                    break;
-                }
-            }
-            if (!asset) {
-                asset = {
-                    id: assetId,
-                    name: `Mock Ativo ${assetId}`,
-                    type: 'image',
-                    thumbnail: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=500&fit=crop&q=80',
-                    size: '1.2 MB',
-                    resolution: 'image/jpeg',
-                    aspectRatio: 'Disponível',
-                    creator: 'Simulador',
-                    status: 'Aprovado',
-                    tags: ['DAM', 'Simulado'],
-                    link: '#'
-                };
-            }
-        } else {
-            try {
-                const entry = await JamworksAPI.request(`/entry/${assetId}`);
-                if (entry) {
-                    let assetType = 'image';
-                    if (entry.mime) {
-                        const mime = entry.mime.toLowerCase();
-                        if (mime.startsWith('image/')) assetType = 'image';
-                        else if (mime.startsWith('video/')) assetType = 'video';
-                        else if (mime.startsWith('audio/')) assetType = 'audio';
-                        else if (mime.includes('pdf')) assetType = 'pdf';
-                    }
-                    const thumbUrl = entry.renditions && entry.renditions.length > 0
-                        ? entry.renditions[0]
-                        : 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=500&fit=crop&q=80';
-                    asset = {
-                        id: entry.node_id,
-                        name: entry.name,
-                        type: assetType,
-                        thumbnail: thumbUrl,
-                        size: entry.filesize ? formatBytes(entry.filesize) : 'Desconhecido',
-                        resolution: entry.mime || 'Ativo DAM',
-                        aspectRatio: entry.extension ? entry.extension.toUpperCase() : 'Arquivo',
-                        creator: 'Jamworks Folder',
-                        status: 'Disponível',
-                        tags: ['DAM', 'Pasta'],
-                        link: `https://jamworks20.vati.rocks/content/1/actions/entry/info/${entry.node_id}`
-                    };
-                }
-            } catch (err) {
-                console.warn(`Could not resolve dynamic asset ${assetId} preview:`, err);
-            }
-        }
-    }
-    if (!asset) return;
-
-    const modal = document.getElementById("media-modal");
-    const title = document.getElementById("modal-title");
-    const typeTag = document.getElementById("modal-type");
-    const bodyContent = document.getElementById("modal-body-content");
-    const metadataList = document.getElementById("modal-metadata");
-    const actionBtn = document.getElementById("modal-action-btn");
-
-    title.innerText = asset.name;
-    typeTag.innerText = asset.type.toUpperCase();
-    typeTag.style.background = asset.type === "video" ? "var(--color-primary)" : asset.type === "audio" ? "var(--color-secondary)" : "rgba(255,255,255,0.08)";
-
-    // Dynamic media visualizers
-    if (asset.type === "image") {
-        bodyContent.innerHTML = `<img src="${asset.thumbnail}" alt="${asset.name}">`;
-    } else if (asset.type === "video") {
-        let videoSrc = "https://assets.mixkit.co/videos/preview/mixkit-fashion-woman-with-silver-glitter-makeup-40156-large.mp4";
-        if (!isSimulatedMode && (typeof asset.id === 'number' || !isNaN(Number(asset.id)))) {
-            try {
-                const previews = await JamworksAPI.request(`/rendition/preview/${asset.id}`);
-                const previewList = previews && Array.isArray(previews) ? previews : [];
-                if (previewList.length > 0 && previewList[0].url) {
-                    videoSrc = previewList[0].url;
-                }
-            } catch (e) {
-                console.warn(`Could not resolve video preview for node ${asset.id}:`, e);
-            }
-        }
-        bodyContent.innerHTML = `
-            <video controls autoplay loop style="width: 100%; border-radius: var(--radius-sm);">
-                <source src="${videoSrc}" type="video/mp4">
-                Seu navegador não suporta tags de vídeo.
-            </video>
-        `;
-    } else if (asset.type === "audio") {
-        let audioSrc = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3";
-        if (!isSimulatedMode && (typeof asset.id === 'number' || !isNaN(Number(asset.id)))) {
-            try {
-                const previews = await JamworksAPI.request(`/rendition/preview/${asset.id}`);
-                const previewList = previews && Array.isArray(previews) ? previews : [];
-                if (previewList.length > 0 && previewList[0].url) {
-                    audioSrc = previewList[0].url;
-                }
-            } catch (e) {
-                console.warn(`Could not resolve audio preview for node ${asset.id}:`, e);
-            }
-        }
-        bodyContent.innerHTML = `
-            <div class="modal-audio-preview">
-                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-secondary)" stroke-width="2">
-                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
-                </svg>
-                <div class="waveform-bars playing">
-                    <span style="height: 10px"></span>
-                    <span style="height: 35px"></span>
-                    <span style="height: 20px"></span>
-                    <span style="height: 48px"></span>
-                    <span style="height: 12px"></span>
-                    <span style="height: 40px"></span>
-                    <span style="height: 25px"></span>
-                    <span style="height: 10px"></span>
-                </div>
-                <audio controls style="width: 100%; max-width: 320px; margin-top:10px;">
-                    <source src="${audioSrc}" type="audio/mp3">
-                </audio>
-            </div>
-        `;
-    } else if (asset.type === "pdf") {
-        bodyContent.innerHTML = `
-            <div style="text-align: center; padding: 2rem;">
-                <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="var(--color-danger)" stroke-width="2" style="margin-bottom:1rem;">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M16 13H8m8 4H8"/>
-                </svg>
-                <h4 style="margin-bottom:0.5rem;">Visualizador PDF Integrado</h4>
-                <p style="font-size:0.8rem; color:var(--color-text-muted);">Simulação de carregamento de PDF com ${asset.pages} páginas.</p>
-                <button class="btn btn-secondary btn-tiny" style="margin-top:1rem;">Abrir em Nova Aba</button>
-            </div>
-        `;
-    }
-
-    // Populate detailed metadata list
-    metadataList.innerHTML = `
-        <span class="asset-meta-pill">Tamanho: <strong>${asset.size}</strong></span>
-        ${asset.resolution ? `<span class="asset-meta-pill">Dimensões: <strong>${asset.resolution}</strong></span>` : ""}
-        ${asset.aspectRatio ? `<span class="asset-meta-pill">Aspect Ratio: <strong>${asset.aspectRatio}</strong></span>` : ""}
-        ${asset.duration ? `<span class="asset-meta-pill">Duração: <strong>${asset.duration}</strong></span>` : ""}
-        <span class="asset-meta-pill">Criador: <strong>${asset.creator}</strong></span>
-    `;
-
-    // Restore standard CTA action download triggers or remote links
-    if (asset.link && asset.link !== '#') {
-        actionBtn.innerHTML = `
-            <span>Acessar no DAM</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-left: 5px;">
-                <line x1="5" y1="12" x2="19" y2="12"/>
-                <polyline points="12 5 19 12 12 19"/>
-            </svg>
-        `;
-        actionBtn.onclick = () => {
-            window.open(asset.link, '_blank');
-        };
-    } else {
-        actionBtn.innerHTML = `
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                <polyline points="7 10 12 15 17 10"/>
-                <line x1="12" y1="15" x2="12" y2="3"/>
-            </svg>
-            Download Original
-        `;
-        actionBtn.onclick = () => {
-            showToast(`Download de "${asset.name}" iniciado.`, "success");
-        };
-    }
-
-    modal.classList.add("open");
+    if (!assetId) return;
+    window.open(`https://jamworks20.vati.rocks/content/1/actions/entry/info/${assetId}`, '_blank');
 }
 
 /* ==========================================================================
@@ -1766,12 +1861,14 @@ function getProgressFromStatus(statusId) {
 
 // Format asset byte size beautifully
 function formatBytes(bytes) {
-    if (!bytes) return '0 KB';
+    const num = Number(bytes);
+    if (!num || isNaN(num) || num <= 0) return '';
     const k = 1024;
     const dm = 1;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(num) / Math.log(k));
+    if (i < 0 || i >= sizes.length) return '';
+    return parseFloat((num / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
 }
 
 // Format API deadline strings to standard visual format
@@ -2181,6 +2278,43 @@ async function fetchJamworksData() {
                                     entries: entries
                                 };
                             }));
+                        } else if (type === 'search') {
+                            data = await Promise.all(rows.map(async (row) => {
+                                const baseNodeId = row.folder_id || row.node_id || row.base_node_id || rootFolder || 1;
+                                const searchTerm = row.text || row.term || row.query || row.searchTerm || row.title || '';
+                                const title = row.title || row.header || (searchTerm ? `Pesquisa: "${searchTerm}"` : 'Busca de Conteúdo');
+                                let searchResults = [];
+
+                                if (!isSimulatedMode && searchTerm) {
+                                    try {
+                                        const path = `/search?term=${encodeURIComponent(searchTerm)}&filters[base_node_id]=${encodeURIComponent(baseNodeId)}`;
+                                        const res = await JamworksAPI.request(path);
+                                        const rawResults = Array.isArray(res) ? res : (res?.data || res?.entries || []);
+                                        searchResults = rawResults.map(item => ({
+                                            node_id: item.node_id || item.id,
+                                            name: item.name || item.title || 'Ativo',
+                                            type: item.type || (item.mime && item.mime.startsWith('image/') ? 'image' : (item.mime && item.mime.startsWith('video/') ? 'video' : 'file')),
+                                            mime: item.mime || item.mime_type,
+                                            extension: item.extension || (item.name ? item.name.split('.').pop() : ''),
+                                            filesize: item.filesize || item.size,
+                                            created_at: item.created_at || item.created,
+                                            renditions: item.renditions || (item.thumbnail ? [item.thumbnail] : [])
+                                        }));
+                                    } catch (e) {
+                                        console.warn(`Error fetching search results for term ${searchTerm} on node ${baseNodeId}:`, e);
+                                    }
+                                } else if (isSimulatedMode) {
+                                    searchResults = searchModuleData[0]?.entries || [];
+                                }
+
+                                return {
+                                    id: `search-row-${baseNodeId}-${searchTerm}`,
+                                    baseNodeId: baseNodeId,
+                                    title: title,
+                                    term: searchTerm,
+                                    entries: searchResults
+                                };
+                            }));
                         } else if (type === 'jobs') {
                             // Can populate from jobs API later, or mix custom sheet overrides.
                             data = rows;
@@ -2447,6 +2581,7 @@ function renderConfigControls() {
             case "dam": displayName = "Mídia Recente (DAM)"; break;
             case "automations": displayName = "Automações Rápidas"; break;
             case "folders": displayName = "Listagem de Pastas"; break;
+            case "search": displayName = "Busca de Conteúdo (Search)"; break;
         }
 
         const controlItem = document.createElement("div");
@@ -2547,4 +2682,68 @@ function showToast(message, type = "success") {
    INITIALIZATION
    ========================================================================== */
 
-window.addEventListener("DOMContentLoaded", initializeConfigurator);
+window.addEventListener("DOMContentLoaded", () => {
+    if (!token) {
+        showLoginScreen();
+    } else {
+        proceedWithInitialization();
+    }
+});
+
+function proceedWithInitialization() {
+    initializeConfigurator();
+}
+
+function showLoginScreen() {
+    const loginOverlay = document.getElementById('login-overlay');
+    if (loginOverlay) loginOverlay.style.display = 'flex';
+
+    const form = document.getElementById('login-form');
+    if (form) {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const user = document.getElementById('login-username').value;
+            const pass = document.getElementById('login-password').value;
+            const errorDiv = document.getElementById('login-error');
+            const submitBtn = document.getElementById('login-submit-btn');
+
+            errorDiv.style.display = 'none';
+            submitBtn.disabled = true;
+            submitBtn.innerText = 'Autenticando...';
+
+            try {
+                const res = await fetch(`${coreAddress}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: user, password: pass })
+                });
+
+                if (!res.ok) {
+                    if (res.status === 401) throw new Error('Usuário ou senha incorretos');
+                    throw new Error('Falha na autenticação');
+                }
+
+                const data = await res.json();
+                if (data.token) {
+                    token = data.token;
+
+                    const newUrl = new URL(window.location.href);
+                    newUrl.searchParams.set('token', token);
+                    window.history.pushState({}, '', newUrl);
+
+                    isSimulatedMode = !(token && (rootFolder || homeAssetID));
+                    loginOverlay.style.display = 'none';
+                    proceedWithInitialization();
+                } else {
+                    throw new Error('Token não recebido');
+                }
+            } catch (err) {
+                errorDiv.innerText = err.message || 'Erro de autenticação. Verifique suas credenciais.';
+                errorDiv.style.display = 'block';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerText = 'Entrar';
+            }
+        });
+    }
+}
