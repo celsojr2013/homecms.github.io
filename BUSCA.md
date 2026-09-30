@@ -6,7 +6,8 @@ A aplicação continua estática: sirva `index.html`, `app.js`, `search-widget.j
 ## Conexão e configuração
 
 A URL deve fornecer `token` (ou `app-token`) e `homeAssetID` (ou `rootFolder`).
-`serverAddress` identifica o servidor da API. O número em `/content/{id}/...`
+`serverAddress` mantém a convenção legada de conexão. Para endereços explícitos,
+use o objeto `api` descrito abaixo. O número em `/content/{id}/...`
 é o **application ID**, não o `tenant_id` retornado nos ativos. Configure os
 aplicativos de destino no Enabler:
 
@@ -27,12 +28,49 @@ em hosts diferentes, use `contents_base_url` e `jobs_base_url`.
 `contentsApplicationId` e `jobsApplicationId` na URL permitem sobrescrever os IDs
 configurados. Não há fallback para `tenant_id` nem para application ID 1.
 Sem o destino configurado, a página informa o problema e não fabrica links.
-O identificador de Jobs fica preservado para a evolução da navegação de jobs;
-“Ver Ativos” de um job abre sua pasta na aplicação Contents.
+O atalho “Entregáveis” usa os IDs de Jobs, Contents e Business; veja JOBS.md.
 
 Esses campos controlam **links de navegação**. Não alteram a API, banco ou sessão
-consultados; a seleção de outra instância de API exige um contrato separado.
+consultados; os endereços de conexão ficam no objeto `api`.
 O acesso aos serviços continua sujeito à sessão e às permissões do Jamworks.
+
+### Endereços explícitos de API
+
+Adicione `api` ao objeto existente do Enabler, preservando layout, CSS e navigation:
+
+```json
+{
+  "api": {
+    "node": "https://api-jamworks20-node.vati.rocks",
+    "content": "https://api-jamworks20-content.vati.rocks",
+    "job": "https://api-jamworks20-job.vati.rocks",
+    "core": "https://api-jamworks20-core.vati.rocks",
+    "business": "https://api-jamworks20-business.vati.rocks"
+  }
+}
+```
+
+Esses nomes são exemplos de configuração: confirme com a infra quais DNS já
+estão disponíveis, com HTTPS válido e CORS para a origem da home. O nome `api-`
+sozinho não garante resolução pública quando a VPN está conectada.
+
+A primeira leitura do Enabler ainda não conhece o objeto `api`. Por isso, a URL
+do iframe deve incluir `nodeApiUrl=https%3A%2F%2Fapi-jamworks20-node.vati.rocks`.
+Mantenha `serverAddress` e `navigation.base_url` apontando para o webapp.
+
+Prioridade por serviço: parâmetro `<serviço>ApiUrl` na URL, depois `api.<serviço>`.
+Exemplos: `nodeApiUrl`, `contentApiUrl`, `jobApiUrl`. Os endereços são usados
+literalmente, sem reescrever hostnames. Aceitam HTTPS e prefixo de caminho,
+mas não usuário/senha, query ou fragmento.
+
+Sem objeto `api`, os serviços não sobrescritos seguem o comportamento legado.
+Com objeto `api`, um serviço utilizado sem endereço gera erro de configuração;
+não há retorno silencioso para o DNS antigo. Uma falha no endpoint explícito
+também não provoca tentativa em outro servidor.
+
+Hoje a home consulta Node, Contents e Jobs. Core e Business podem ser declarados
+para manter o mapa do ambiente, mas não são consultados pelo cliente atual:
+o token continua chegando pela URL e o atalho Business é navegação no webapp.
 
 O layout vem do Enabler `home_setup`. São aceitos o array legado de widgets e o
 objeto `{ "layout": [...] }`. A gravação mantém `home_setup`, o `aspect_key` e as

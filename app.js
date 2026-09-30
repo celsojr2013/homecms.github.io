@@ -59,22 +59,40 @@ function openContents(nodeId, folder = false) {
     if (url) window.open(url, '_blank', 'noopener,noreferrer');
     else showToast('Destino do Contents não configurado. Informe o application ID na configuração da página.', 'warning');
 }
+function apiBaseURL(service) {
+    const override = urlParams.get(`${service}ApiUrl`);
+    const configured = override || loadedSettings.api?.[service];
+    if (configured != null && configured !== '') {
+        let base;
+        try { base = new URL(configured); } catch { /* Report configuration, not a network failure. */ }
+        if (!base || base.protocol !== 'https:' || base.username || base.password || base.search || base.hash) {
+            throw new Error(`Endereço da API ${service} inválido. Use uma URL HTTPS absoluta, sem credenciais, query ou fragmento.`);
+        }
+        return base.href.replace(/\/$/, '');
+    }
+    if (loadedSettings.api != null) {
+        throw new Error(`Configure api.${service} no Enabler ou ${service}ApiUrl na URL da home.`);
+    }
+    // Compatibility for homes that do not yet declare explicit API addresses.
+    const base = new URL(serverAddress);
+    if (base.hostname.endsWith('.vati.rocks')) {
+        base.hostname = base.hostname.replace(/-(?:node|content|job|core)(?=\.)/, '');
+        base.hostname = base.hostname.replace(/^([^.]+)/, `$1-${service}`);
+    }
+    return base.href.replace(/\/$/, '');
+}
 class JamworksAPI {
     static async request(path, options = {}) {
         if (!token) throw new Error('Token de acesso ausente. Abra a página pelo Jamworks.');
-        const base = new URL(serverAddress);
-        if (base.hostname.endsWith('.vati.rocks')) {
-            base.hostname = base.hostname.replace(/-(?:node|content|job|core)(?=\.)/, '');
-            const service = /^\/(node|enabler)(\/|\?)/.test(path) ? 'node' : /^\/job(?:\/|\?|$)/.test(path) ? 'job' : 'content';
-            base.hostname = base.hostname.replace(/^([^.]+)/, `$1-${service}`);
-        }
+        const service = /^\/(node|enabler)(\/|\?)/.test(path) ? 'node' : /^\/job(?:\/|\?|$)/.test(path) ? 'job' : 'content';
+        const base = apiBaseURL(service);
         const controller = new AbortController();
         const abort = () => controller.abort();
         if (options.signal?.aborted) controller.abort();
         options.signal?.addEventListener('abort', abort, { once: true });
         const timeout = setTimeout(abort, 30000);
         try {
-            const response = await fetch(`${base.href.replace(/\/$/, '')}/${path.replace(/^\//, '')}`, {
+            const response = await fetch(`${base}/${path.replace(/^\//, '')}`, {
                 ...options, signal: controller.signal,
                 headers: { 'Content-Type': 'application/json', token, ...options.headers }
             });
@@ -304,6 +322,7 @@ async function loadWidget(config, rows) {
     renderWidget(config);
 }
 async function fetchJamworksData() {
+    loadedSettings = {};
     connectionReady = false;
     entryCache.clear();
     contentMap = Object.create(null);

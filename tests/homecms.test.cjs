@@ -20,17 +20,17 @@ const asset = (id, extra = {}) => ({ node_id: id, name: `Ativo ${id}`, type: 'fi
     const browser = await chromium.launch({ headless: true, ...(process.env.BROWSER_EXECUTABLE ? { executablePath: process.env.BROWSER_EXECUTABLE } : {}) });
     let checks = 0;
     async function session(options = {}) {
-        const page = await browser.newPage(); const calls = [], errors = [];
+        const page = await browser.newPage(); page.setDefaultTimeout(15000); const calls = [], errors = [];
         page.on('pageerror', error => errors.push(error.message));
         await page.route('**/*', async route => {
             const request = route.request(); const url = new URL(request.url());
             if (url.origin === base) return route.continue();
-            if (url.hostname !== 'api.local') return route.abort();
-            calls.push({ path: url.pathname, query: url.searchParams, method: request.method(), body: request.postDataJSON() });
+            if (!['api.local', 'node.external.test', 'content.external.test', 'job.external.test', 'override.external.test'].includes(url.hostname)) return route.abort();
+            calls.push({ host: url.hostname, path: url.pathname, query: url.searchParams, method: request.method(), body: request.postDataJSON() });
             let response;
             if (options.handle) response = await options.handle(url, request, calls);
             if (response === undefined) {
-                if (url.pathname.startsWith('/enabler/node/')) response = { items: [{ enabler_id: 134, enabler_type: 'home_setup', aspect_key: 'original-key', title: 'Home', enabler_params: JSON.stringify({ layout: options.layout || [], css: '.custom { color: red; }', theme: { primaryColor: '#1d4ed8' }, navigation: options.navigation === undefined ? { contents_application_id: 17, jobs_application_id: 23 } : options.navigation }) }] };
+                if (url.pathname.startsWith('/enabler/node/')) response = { items: [{ enabler_id: 134, enabler_type: 'home_setup', aspect_key: 'original-key', title: 'Home', enabler_params: JSON.stringify({ api: options.api, layout: options.layout || [], css: '.custom { color: red; }', theme: { primaryColor: '#1d4ed8' }, navigation: options.navigation === undefined ? { contents_application_id: 17, jobs_application_id: 23 } : options.navigation }) }] };
                 else if (url.pathname.endsWith('/action')) response = ['configure-layout'];
                 else if (url.pathname.startsWith('/file/')) response = options.rows || [];
                 else if (url.pathname === '/job') response = { items: [] };
@@ -45,7 +45,7 @@ const asset = (id, extra = {}) => ({ node_id: id, name: `Ativo ${id}`, type: 'fi
             if (response?.httpError) return route.fulfill({ status: response.httpError, body: '{}' });
             return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(response) });
         });
-        await page.goto(`${base}/index.html${options.noToken ? '' : '?token=test-only&homeAssetID=900&serverAddress=http%3A%2F%2Fapi.local&hideHeader=false'}`);
+        await page.goto(`${base}/index.html${options.noToken ? '' : '?token=test-only&homeAssetID=900&serverAddress=http%3A%2F%2Fapi.local&hideHeader=false' + (options.query || '')}`);
         return { page, calls, errors, async done() { assert.deepEqual(errors, []); await page.close(); checks++; } };
     }
     try {
@@ -259,6 +259,34 @@ const asset = (id, extra = {}) => ({ node_id: id, name: `Ativo ${id}`, type: 'fi
             assert.equal(await s.page.locator('[data-search-page="3"]').isDisabled(),true);
             assert.equal(s.calls.filter(c=>c.path==='/search').length,1);
             assert.equal(await s.page.locator('.widget-scroll').evaluate(e=>e.clientHeight<=240),true); await s.done();
+        }
+        {
+            const s = await session({ query: '&nodeApiUrl=https%3A%2F%2Fnode.external.test', api: { node: 'https://override.external.test', content: 'https://content.external.test', job: 'https://job.external.test' }, layout: [widget('jobs', 'jobs')] });
+            await s.page.locator('#section-dom-jobs .jobs-summary').waitFor();
+            assert.equal(s.calls.find(c => c.path.startsWith('/enabler/node/')).host, 'node.external.test');
+            assert.equal(s.calls.find(c => c.path.endsWith('/action')).host, 'node.external.test');
+            assert.equal(s.calls.find(c => c.path.startsWith('/file/')).host, 'content.external.test');
+            assert.equal(s.calls.find(c => c.path === '/job').host, 'job.external.test');
+            await s.done();
+        }
+        {
+            const s = await session({ rows: [{widget_id:'header', title:'Home'}], layout: [widget('header', 'header')], api: { node: 'https://node.external.test', content: 'https://content.external.test' }, query: '&contentApiUrl=https%3A%2F%2Foverride.external.test' });
+            await s.page.locator('#section-dom-header h1').waitFor();
+            assert.equal(s.calls.find(c => c.path.endsWith('/action')).host, 'node.external.test');
+            assert.equal(s.calls.find(c => c.path.startsWith('/file/')).host, 'override.external.test');
+            await s.done();
+        }
+        {
+            const s = await session({ api: { node: 'https://node.external.test' }, layout: [widget('header', 'header')] });
+            await s.page.getByText('Configure api.content', {exact: false}).first().waitFor();
+            assert.equal(s.calls.some(c => c.path.startsWith('/file/')), false);
+            await s.done();
+        }
+        {
+            const s = await session({ query: '&nodeApiUrl=javascript%3Aalert(1)' });
+            await s.page.getByText('Endereço da API node inválido', {exact: false}).first().waitFor();
+            assert.equal(s.calls.length, 0);
+            await s.done();
         }
         console.log(`${checks} integration scenarios passed; no browser runtime errors.`);
     } finally { await browser.close(); server.close(); }
