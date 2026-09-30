@@ -1,0 +1,27 @@
+HomeCMS — GitHub Pages
+
+Site: https://celsojr2013.github.io/homecms.github.io/
+
+Cada push para main publica via GitHub Actions somente index.html, app.js,
+search-widget.js e style.css. O deploy aparece em Actions > Publish HomeCMS.
+
+O mesmo site atende várias homes. O Jamworks deve fornecer na URL:
+homeAssetID, serverAddress e token (ou app-token).
+Exemplo sem credencial:
+https://celsojr2013.github.io/homecms.github.io/?homeAssetID=2610783&serverAddress=https%3A%2F%2Fjamworks20.vati.rocks
+O exemplo exige acrescentar um token válido em tempo de execução.
+
+Layouts, temas e conteúdo continuam no Enabler e na planilha do Jamworks.
+Credenciais de teste, tokens, planilhas e documentação privada de APIs não
+devem ser adicionados ao repositório. Nenhum token é incluído no build.
+
+Validação local:
+node --check app.js
+node --check search-widget.js
+node tests/homecms.test.cjs
+O teste de integração exige Playwright e Chromium. PLAYWRIGHT_MODULE permite
+usar um módulo instalado fora do projeto e BROWSER_EXECUTABLE permite escolher
+um navegador instalado.
+
+Para reverter uma publicação, use git revert no commit desejado e faça push.
+Não é necessário alterar as configurações de conteúdo no Jamworks.

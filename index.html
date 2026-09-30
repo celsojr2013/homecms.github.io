@@ -1,18 +1,15 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Home Genérica - Plataforma de Otimização Publicitária</title>
+    <title>HomeCMS — Jamworks</title>
     <!-- Google Fonts: Plus Jakarta Sans for a clean, tech-agency feel -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
     <!-- Background glowing orbs for ambient premium aesthetic -->
     <div class="glow-orb orb-1"></div>
@@ -25,51 +22,38 @@
             <div class="brand-section">
                 <div class="logo-icon">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="var(--color-primary)" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round" />
-                        <path d="M2 17L12 22L22 17" stroke="var(--color-primary)" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round" />
-                        <path d="M2 12L12 17L22 12" stroke="var(--color-primary)" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round" />
+                        <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="var(--color-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M2 17L12 22L22 17" stroke="var(--color-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M2 12L12 17L22 12" stroke="var(--color-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
                 </div>
                 <div class="logo-text">
-                    <h1>Home<span>CRM</span></h1>
-                    <span class="badge" id="client-group-badge">Grupo: Cliente Premium</span>
+                    <h1>Home<span>CMS</span></h1>
+                    <span class="badge">Jamworks</span>
                 </div>
             </div>
 
             <div class="header-actions">
                 <div class="status-indicator">
-                    <span class="dot active"></span>
-                    <span class="status-text">Conectado ao DAM</span>
+                    <span class="dot"></span>
+                    <span class="status-text">Aguardando conexão</span>
                 </div>
 
-                <button class="btn btn-secondary btn-icon-only" id="toggle-config-btn"
-                    title="Configurar Home (Metadados do DAM)">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
+                <button class="btn btn-secondary btn-icon-only" id="toggle-config-btn" hidden title="Configurar Home (Metadados do DAM)">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="3"></circle>
-                        <path
-                            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z">
-                        </path>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
                     </svg>
                     <span>Configurar Layout</span>
                 </button>
 
-                <div class="user-profile">
-                    <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&fit=crop&q=80"
-                        alt="Foto do Usuário" class="avatar">
-                    <div class="user-details">
-                        <span class="user-name">Amanda Silva</span>
-                        <span class="user-role">Diretora de Criação</span>
-                    </div>
-                </div>
+
             </div>
         </header>
 
         <!-- Main Workspace Area -->
         <main class="main-content">
+            <div id="page-status" aria-live="polite"></div>
             <!-- Dynamic Modules Container (Populated by app.js based on DAM Metadata) -->
             <div id="dashboard-modules" class="dashboard-grid">
                 <!-- Modules will be dynamically injected here in their saved ordering -->
@@ -81,11 +65,9 @@
     <aside class="config-sidebar" id="config-sidebar">
         <div class="sidebar-header">
             <div class="title-wrap">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)"
-                    stroke-width="2">
-                    <path
-                        d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.1a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-                    <circle cx="12" cy="12" r="3" />
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" stroke-width="2">
+                    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.1a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+                    <circle cx="12" cy="12" r="3"/>
                 </svg>
                 <h3>Configuração do Layout</h3>
             </div>
@@ -95,32 +77,17 @@
         <div class="sidebar-body">
             <!-- Environment / Mode Status Info -->
             <div class="env-status-wrap" id="env-status-wrap">
-                <span class="env-badge simulation">MODO SIMULADOR</span>
-                <span class="env-detail">Usando banco de dados mockado local</span>
+                <span class="env-badge">AGUARDANDO CONEXÃO</span>
+                <span class="env-detail">Abra a página pelo Jamworks para carregar conteúdo.</span>
             </div>
 
-            <p class="section-intro">Simulação de metadados salvos no DAM. Reordene, desative ou ative os componentes.
-                As alterações refletem no dashboard na hora!</p>
+            <p class="section-intro">Reordene, desative ou ative os componentes. Salve para aplicar a configuração no Jamworks.</p>
 
             <!-- Module Toggles and Reordering List -->
             <div class="config-group">
                 <h4>Componentes da Home</h4>
                 <div class="module-list" id="config-module-list">
                     <!-- Dynamic control items will be loaded here -->
-                </div>
-            </div>
-
-            <!-- Client Group Customization -->
-            <div class="config-group" id="config-sim-group">
-                <h4>Simular Visão de Grupo</h4>
-                <div class="select-wrapper">
-                    <select id="config-client-group">
-                        <option value="Cliente Premium">Cliente Premium (Foco em DAM & Banners)</option>
-                        <option value="Agência de Performance">Agência de Performance (Foco em Jobs & Automações)
-                        </option>
-                        <option value="Diretoria / Aprovações">Diretoria / Aprovações (Foco simplificado/Analytics)
-                        </option>
-                    </select>
                 </div>
             </div>
 
@@ -133,18 +100,17 @@
                 <div class="json-code-container">
                     <pre><code id="json-preview">{}</code></pre>
                 </div>
-                <span class="info-text" id="json-info-text">Esse JSON define a estrutura inteira e pode ser lido da API
-                    de metadados do DAM da sua plataforma.</span>
+                <span class="info-text" id="json-info-text">Configuração do Enabler home_setup, incluindo layout e tema.</span>
             </div>
         </div>
 
         <div class="sidebar-footer">
-            <button class="btn btn-primary btn-full" id="save-config-btn">Salvar no Metadado DAM</button>
+            <button class="btn btn-primary btn-full" id="save-config-btn" hidden>Salvar no Metadado DAM</button>
         </div>
     </aside>
 
     <!-- Modal for Media Preview -->
-    <div class="modal" id="media-modal">
+    <div class="modal" id="media-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div class="modal-content glass-card">
             <button class="modal-close" id="modal-close-btn">&times;</button>
             <div class="modal-header">
@@ -160,60 +126,29 @@
                 </div>
                 <button class="btn btn-primary" id="modal-action-btn">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                        <polyline points="7 10 12 15 17 10" />
-                        <line x1="12" y1="15" x2="12" y2="3" />
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
                     </svg>
-                    Download Original
+                    Abrir no Contents
                 </button>
             </div>
+
         </div>
     </div>
 
     <!-- Notification Toast Container -->
     <div class="toast-container" id="toast-container"></div>
 
-    <!-- Login Overlay -->
-    <div id="login-overlay" class="login-overlay" style="display: none;">
-        <div class="login-card glass-card">
-            <div class="logo-text" style="text-align: center; margin-bottom: 2rem;">
-                <h1 style="font-size: 2rem; font-weight: 800; color: var(--color-text-bright); margin-bottom: 0.5rem;">
-                    Home<span style="color: var(--color-primary);">CRM</span></h1>
-                <p style="color: var(--color-text-muted);">Faça login para continuar</p>
-            </div>
-            <form id="login-form">
-                <div class="form-group" style="margin-bottom: 1rem;">
-                    <label for="login-username"
-                        style="display: block; margin-bottom: 0.5rem; color: var(--color-text-bright); font-size: 0.85rem;">Usuário</label>
-                    <input type="text" id="login-username" required
-                        style="width: 100%; padding: 0.75rem; border-radius: var(--radius-sm); border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.2); color: white; outline: none;">
-                </div>
-                <div class="form-group" style="margin-bottom: 1.5rem;">
-                    <label for="login-password"
-                        style="display: block; margin-bottom: 0.5rem; color: var(--color-text-bright); font-size: 0.85rem;">Senha</label>
-                    <input type="password" id="login-password" required
-                        style="width: 100%; padding: 0.75rem; border-radius: var(--radius-sm); border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.2); color: white; outline: none;">
-                </div>
-                <button type="submit" class="btn btn-primary btn-full" id="login-submit-btn">Entrar</button>
-                <div id="login-error"
-                    style="color: var(--color-danger); margin-top: 1rem; text-align: center; display: none; font-size: 0.85rem;">
-                </div>
-            </form>
-        </div>
-    </div>
-
     <!-- Floating Settings Launcher (for embedded Iframe mode where header is hidden) -->
-    <button class="floating-settings-btn" id="floating-settings-btn" title="Configurar Layout (Atalho: Ctrl+Alt+S)">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
+    <button class="floating-settings-btn" id="floating-settings-btn" hidden title="Configurar Layout (Atalho: Ctrl+Alt+S)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
-            <path
-                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z">
-            </path>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
         </svg>
     </button>
 
     <script src="app.js"></script>
+    <script src="search-widget.js"></script>
 </body>
-
 </html>
